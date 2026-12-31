@@ -28,6 +28,7 @@ export type Database = {
           user_email: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           action: string
           created_at?: string | null
@@ -75,6 +76,7 @@ export type Database = {
           organization_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           code?: string | null
           created_at?: string
@@ -121,6 +123,7 @@ export type Database = {
           updated_at: string
           year: number
         }
+        ComputedFields: never
         Insert: {
           adjustment_notes?: string | null
           amount_paid?: number | null
@@ -179,6 +182,7 @@ export type Database = {
           updated_at: string
           year: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           crew_id: string
@@ -226,6 +230,7 @@ export type Database = {
           organization_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           display_order?: number
@@ -266,6 +271,7 @@ export type Database = {
           updated_at: string
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -313,6 +319,7 @@ export type Database = {
           organization_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           crew_member_id: string
@@ -347,6 +354,7 @@ export type Database = {
           organization_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           crew_id?: string | null
@@ -394,6 +402,7 @@ export type Database = {
           organization_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           color?: string | null
           created_at?: string
@@ -437,6 +446,7 @@ export type Database = {
           updated_at: string
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -477,6 +487,7 @@ export type Database = {
           organization_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           display_order?: number
@@ -515,6 +526,7 @@ export type Database = {
           organization_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           display_order?: number
@@ -559,6 +571,7 @@ export type Database = {
           organization_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           amount?: number | null
           builder_name: string
@@ -609,6 +622,7 @@ export type Database = {
           organization_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           display_order?: number
@@ -646,6 +660,7 @@ export type Database = {
           role: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           display_order?: number
@@ -681,6 +696,7 @@ export type Database = {
           name: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -712,6 +728,7 @@ export type Database = {
           pl_section: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           default_to_be_invoiced?: boolean
@@ -757,6 +774,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           default_organization_id?: string | null
@@ -801,6 +819,7 @@ export type Database = {
           rate_per_cy: number | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           calc_method?: string
           created_at?: string | null
@@ -868,6 +887,7 @@ export type Database = {
           storage_type: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           category: string
           content_type?: string | null
@@ -926,6 +946,7 @@ export type Database = {
           organization_id: string
           project_id: string
         }
+        ComputedFields: never
         Insert: {
           category: string
           created_at?: string | null
@@ -970,6 +991,7 @@ export type Database = {
           labor_entry_id: string
           line_cost: number | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           crew_employee_id?: string | null
@@ -978,7 +1000,7 @@ export type Database = {
           hours?: number
           id?: string
           labor_entry_id: string
-          line_cost?: number | null
+          line_cost?: never
         }
         Update: {
           created_at?: string | null
@@ -988,7 +1010,7 @@ export type Database = {
           hours?: number
           id?: string
           labor_entry_id?: string
-          line_cost?: number | null
+          line_cost?: never
         }
         Relationships: [
           {
@@ -1016,6 +1038,7 @@ export type Database = {
           total_rate: number | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           crew_id?: string | null
@@ -1026,7 +1049,7 @@ export type Database = {
           organization_id: string
           pl_section: string
           project_id: string
-          total_cost?: number | null
+          total_cost?: never
           total_hours?: number | null
           total_rate?: number | null
           updated_at?: string | null
@@ -1041,7 +1064,7 @@ export type Database = {
           organization_id?: string
           pl_section?: string
           project_id?: string
-          total_cost?: number | null
+          total_cost?: never
           total_hours?: number | null
           total_rate?: number | null
           updated_at?: string | null
@@ -1083,6 +1106,7 @@ export type Database = {
           updated_at: string | null
           vendor: string | null
         }
+        ComputedFields: never
         Insert: {
           amount?: number
           created_at?: string | null
@@ -1121,6 +1145,7 @@ export type Database = {
           project_id: string
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           amount?: number
           created_at?: string | null
@@ -1174,6 +1199,7 @@ export type Database = {
           section: string
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           base_house?: number | null
           created_at?: string | null
@@ -1227,6 +1253,7 @@ export type Database = {
           organization_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           display_order?: number
@@ -1280,6 +1307,7 @@ export type Database = {
           updated_at: string
           wall_height: string | null
         }
+        ComputedFields: never
         Insert: {
           authorization_numbers?: string | null
           basement_type?: string | null
@@ -1370,6 +1398,7 @@ export type Database = {
           organization_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           code?: string | null
           created_at?: string
@@ -1463,6 +1492,7 @@ export type Database = {
           to_be_invoiced: boolean
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           additive_1_percent_he?: boolean
           additive_2_percent_he?: boolean
@@ -1692,6 +1722,7 @@ export type Database = {
           tons_billed: number | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           display_order?: number
@@ -1761,6 +1792,7 @@ export type Database = {
           organization_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           code?: string | null
           created_at?: string
@@ -1801,6 +1833,7 @@ export type Database = {
           organization_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           display_order?: number
@@ -1840,6 +1873,7 @@ export type Database = {
           organization_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           code?: string | null
           created_at?: string
@@ -1887,6 +1921,7 @@ export type Database = {
           updated_by: string | null
           work_date: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -1952,6 +1987,7 @@ export type Database = {
           updated_at: string
           week_start_date: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -1983,10 +2019,13 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      generate_invite_code: { Args: never; Returns: string }
+      generate_invite_code: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       get_invite_code: { Args: { p_organization_id: string }; Returns: string }
       get_my_role: { Args: { p_organization_id: string }; Returns: string }
-      get_storage_usage: { Args: never; Returns: Json }
+      get_storage_usage: { Args: Record<PropertyKey, never>; Returns: Json }
       get_user_organization_id: { Args: { p_user_id: string }; Returns: string }
       join_organization_by_invite_code: {
         Args: { p_invite_code: string }
