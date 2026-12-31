@@ -3,11 +3,16 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Download, Loader2, EyeOff, Eye } from "lucide-react";
+import { Download, Loader2, EyeOff, Eye, AlertTriangle } from "lucide-react";
 import { format, startOfMonth, endOfMonth, parseISO } from "date-fns";
 import { toast } from "sonner";
 import ExcelJS from "exceljs";
 import { cn } from "@/lib/utils";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+  getMissingConcreteInvoiceEntries,
+  type MissingConcreteInvoiceEntry,
+} from "@/lib/commissionReport";
 import { ProjectDetailsSheet } from "@/components/projects/ProjectDetailsSheet";
 import { useUserRole } from "@/hooks/useUserRole";
 import { PayrollReconciliationBlock, type ReconPatch } from "@/components/reports/PayrollReconciliationBlock";
@@ -71,6 +76,7 @@ interface ProjectRow {
   totalInvoice: number;
   totalYards: number;
   concreteCost: number;
+  missingConcreteInvoices: MissingConcreteInvoiceEntry[];
   otherCosts: number;
   otherPct: number | null;
   laborAllow: number;
@@ -137,6 +143,68 @@ function EditableCell({
           })
         : "—"}
     </span>
+  );
+}
+
+
+function MissingConcreteInvoiceWarning({
+  entries,
+  compact = false,
+}: {
+  entries: MissingConcreteInvoiceEntry[];
+  compact?: boolean;
+}) {
+  if (entries.length === 0) return null;
+
+  const label = `Missing concrete invoice amount for ${entries
+    .map((entry) => `${entry.phaseName} ${entry.scheduledDate ?? ""}`)
+    .join(", ")}`;
+
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          aria-label={label}
+          className={cn(
+            "inline-flex items-center gap-1 text-amber-600 hover:text-amber-700 dark:text-amber-400",
+            compact ? "p-0.5" : "text-[10px] font-medium"
+          )}
+        >
+          <AlertTriangle className="h-3.5 w-3.5" />
+          {!compact && <span>Invoice missing</span>}
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-80">
+        <div className="space-y-2">
+          <p className="text-sm font-semibold">Concrete invoice amount missing</p>
+          <p className="text-xs text-muted-foreground">
+            Concrete $ does not include the following entries. COGS and gross
+            profit may be incomplete.
+          </p>
+          <ul className="space-y-1 text-xs">
+            {entries.map((entry) => (
+              <li
+                key={`${entry.entryId}-${entry.projectLabel ?? ""}`}
+                className="flex justify-between gap-3"
+              >
+                <span>
+                  {entry.projectLabel && (
+                    <span className="block text-muted-foreground">
+                      {entry.projectLabel}
+                    </span>
+                  )}
+                  {entry.phaseName}
+                </span>
+                <span className="shrink-0 text-muted-foreground">
+                  {fmtDate(entry.scheduledDate)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </PopoverContent>
+    </Popover>
   );
 }
 
@@ -337,7 +405,7 @@ export function CommissionReport({ month, year, organizationId }: CommissionRepo
           id, scheduled_date, crew_id, crew_yards_poured,
           ready_mix_invoice_amount, project_id,
           crews(id, name),
-          phases(pl_section, phase_type),
+          phases(name, pl_section, phase_type),
           projects!inner(
             id, lot_number, exclude_from_commission,
             builders(name, code),
@@ -644,6 +712,7 @@ export function CommissionReport({ month, year, organizationId }: CommissionRepo
       const wallYards = ov?.wall_total ?? (wallEntries.length > 0 ? aggregatedWallYards : null);
       const totalYards = (ftgYards ?? 0) + (wallYards ?? 0);
       const concreteCost = entries.reduce((s: number, e: any) => s + (e.ready_mix_invoice_amount ?? 0), 0);
+      const missingConcreteInvoices = getMissingConcreteInvoiceEntries(entries);
 
       const rev = revenue.find((r: any) => r.project_id === pid);
       const baseHouse = ov?.base_house ?? (rev as any)?.base_house ?? 0;
@@ -695,6 +764,7 @@ export function CommissionReport({ month, year, organizationId }: CommissionRepo
         totalInvoice,
         totalYards,
         concreteCost,
+        missingConcreteInvoices,
         otherCosts: projOtherCosts,
         otherPct: totalInvoice > 0 ? projOtherCosts / totalInvoice : null,
         laborAllow,
@@ -914,6 +984,20 @@ export function CommissionReport({ month, year, organizationId }: CommissionRepo
         Click Ftg Total, Wall Total, Base House, Extras, Other $, or Labor Allow. cells to edit — changes save automatically.
       </p>
 
+      {crewGroups.some((group) =>
+        group.rows.some((row) => row.missingConcreteInvoices.length > 0)
+      ) && (
+        <div className="flex items-start gap-2 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+          <p>
+            <span className="font-semibold">Concrete invoice missing:</span>{" "}
+            Concrete yards are recorded, but at least one ready-mix invoice
+            amount is missing. Concrete $, COGS and gross profit may be
+            incomplete until the invoice is entered.
+          </p>
+        </div>
+      )}
+
       {crewGroups.map((group, gi) => (
         <div key={group.crewId}>
           <div className="overflow-x-auto rounded-lg border border-border">
@@ -992,7 +1076,18 @@ export function CommissionReport({ month, year, organizationId }: CommissionRepo
                     </td>
                     <td className="px-2 py-1.5 text-right whitespace-nowrap font-medium">{fmtCurrency(r.totalInvoice)}</td>
                     <td className="px-2 py-1.5 text-right whitespace-nowrap">{fmtYards(r.totalYards)}</td>
-                    <td className="px-2 py-1.5 text-right whitespace-nowrap">{fmtCurrency(r.concreteCost)}</td>
+                    <td className="px-2 py-1.5 text-right whitespace-nowrap">
+                      {r.missingConcreteInvoices.length > 0 ? (
+                        <div className="inline-flex flex-col items-end gap-0.5">
+                          <span>{fmtCurrency(r.concreteCost)}</span>
+                          <MissingConcreteInvoiceWarning
+                            entries={r.missingConcreteInvoices}
+                          />
+                        </div>
+                      ) : (
+                        fmtCurrency(r.concreteCost)
+                      )}
+                    </td>
                     <td className="px-2 py-1.5 text-right whitespace-nowrap">
                       {(otherCostRows[r.projectId]?.length ?? 0) > 1 ? (
                         <span
@@ -1032,7 +1127,24 @@ export function CommissionReport({ month, year, organizationId }: CommissionRepo
                   <td className="px-2 py-1.5 text-right whitespace-nowrap">{fmtCurrency(group.totals.extras)}</td>
                   <td className="px-2 py-1.5 text-right whitespace-nowrap">{fmtCurrency(group.totals.totalInvoice)}</td>
                   <td className="px-2 py-1.5 text-right whitespace-nowrap">{fmtYards(group.totals.totalYards)}</td>
-                  <td className="px-2 py-1.5 text-right whitespace-nowrap">{fmtCurrency(group.totals.concreteCost)}</td>
+                  <td className="px-2 py-1.5 text-right whitespace-nowrap">
+                    <div className="inline-flex items-center justify-end gap-1">
+                      <span>{fmtCurrency(group.totals.concreteCost)}</span>
+                      {group.rows.some(
+                        (row) => row.missingConcreteInvoices.length > 0
+                      ) && (
+                        <MissingConcreteInvoiceWarning
+                          compact
+                          entries={group.rows.flatMap((row) =>
+                            row.missingConcreteInvoices.map((entry) => ({
+                              ...entry,
+                              projectLabel: `${row.builder} / ${row.subdivision} / Lot ${row.lotNumber}`,
+                            }))
+                          )}
+                        />
+                      )}
+                    </div>
+                  </td>
                   <td className="px-2 py-1.5 text-right whitespace-nowrap">{fmtCurrency(group.totals.otherCosts)}</td>
                   <td className="px-2 py-1.5 text-right whitespace-nowrap">
                     {group.totals.totalInvoice > 0 ? fmtPct(group.totals.otherCosts / group.totals.totalInvoice) : "—"}
