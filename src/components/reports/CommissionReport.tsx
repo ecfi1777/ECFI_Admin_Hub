@@ -14,6 +14,7 @@ import {
   type MissingConcreteInvoiceEntry,
 } from "@/lib/commissionReport";
 import { ProjectDetailsSheet } from "@/components/projects/ProjectDetailsSheet";
+import { CommissionOtherCostCell } from "@/components/reports/CommissionOtherCostCell";
 import { useUserRole } from "@/hooks/useUserRole";
 import { PayrollReconciliationBlock, type ReconPatch } from "@/components/reports/PayrollReconciliationBlock";
 import { carryForward, carryForwardHistory, commissionDue, type PayrollRecon } from "@/lib/payrollReconciliation";
@@ -215,6 +216,7 @@ export function CommissionReport({ month, year, organizationId }: CommissionRepo
   const [isExporting, setIsExporting] = useState(false);
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
   const [isProjectSheetOpen, setIsProjectSheetOpen] = useState(false);
+  const [projectInitialTab, setProjectInitialTab] = useState<"history" | "commission">("history");
 
   const excludeMutation = useMutation({
     mutationFn: async (projectId: string) => {
@@ -352,7 +354,6 @@ export function CommissionReport({ month, year, organizationId }: CommissionRepo
   const [overrides, setOverrides] = useState<Record<string, {
     base_house?: number | null;
     extras?: number | null;
-    other_costs?: number | null;
     labor_allow?: number | null;
     ftg_total?: number | null;
     wall_total?: number | null;
@@ -458,12 +459,13 @@ export function CommissionReport({ month, year, organizationId }: CommissionRepo
   });
 
   const { data: otherCostsData, isLoading: loadingOther } = useQuery({
-    queryKey: ["commission-report-other-costs", projectIds],
+    queryKey: ["commission-report-other-costs", organizationId, projectIds],
     queryFn: async () => {
       if (projectIds.length === 0) return [];
       const { data, error } = await supabase
         .from("project_other_costs")
         .select("project_id, amount, pl_section, id, description")
+        .eq("organization_id", organizationId)
         .in("project_id", projectIds)
         .eq("pl_section", "footings_walls");
       if (error) throw error;
@@ -517,7 +519,7 @@ export function CommissionReport({ month, year, organizationId }: CommissionRepo
   // ── Save handlers ──
   const handleSave = async (
     projectId: string,
-    field: "base_house" | "extras" | "other_costs" | "labor_allow" | "ftg_total" | "wall_total",
+    field: "base_house" | "extras" | "labor_allow" | "ftg_total" | "wall_total",
     value: number | null,
     crewId: string,
     entryId?: string | null
@@ -553,29 +555,6 @@ export function CommissionReport({ month, year, organizationId }: CommissionRepo
           { onConflict: "project_id,section" }
         );
         if (error) throw error;
-        toast.success("Saved");
-      } else if (field === "other_costs") {
-        // Find existing "Other" row or create one
-        const existing = (otherCostsData || []).find(
-          (c: any) => c.project_id === projectId && c.description === "Other"
-        );
-        if (existing) {
-          const { error } = await supabase
-            .from("project_other_costs")
-            .update({ amount: value ?? 0, updated_at: new Date().toISOString() })
-            .eq("id", (existing as any).id);
-          if (error) throw error;
-        } else {
-          const { error } = await supabase.from("project_other_costs").insert({
-            organization_id: organizationId,
-            project_id: projectId,
-            description: "Other",
-            pl_section: "footings_walls" as any,
-            amount: value ?? 0,
-            display_order: 0,
-          });
-          if (error) throw error;
-        }
         toast.success("Saved");
       } else if (field === "labor_allow") {
         // Prefer updating the existing commission row for this project (regardless
@@ -719,8 +698,7 @@ export function CommissionReport({ month, year, organizationId }: CommissionRepo
       const extras = ov?.extras ?? (rev as any)?.extras ?? 0;
       const totalInvoice = baseHouse + extras;
 
-      const projOtherCosts = ov?.other_costs ??
-        otherCosts
+      const projOtherCosts = otherCosts
           .filter((c: any) => c.project_id === pid)
           .reduce((s: number, c: any) => s + (c.amount ?? 0), 0);
 
@@ -1037,6 +1015,7 @@ export function CommissionReport({ month, year, organizationId }: CommissionRepo
                       className="px-2 py-1.5 whitespace-nowrap cursor-pointer hover:text-primary hover:underline"
                       colSpan={3}
                       onClick={() => {
+                        setProjectInitialTab("history");
                         setSelectedProjectId(r.projectId);
                         setIsProjectSheetOpen(true);
                       }}
@@ -1090,16 +1069,24 @@ export function CommissionReport({ month, year, organizationId }: CommissionRepo
                     </td>
                     <td className="px-2 py-1.5 text-right whitespace-nowrap">
                       {(otherCostRows[r.projectId]?.length ?? 0) > 1 ? (
-                        <span
-                          title="Multiple itemized costs exist — edit on Commission tab"
+                        <button
+                          type="button"
+                          title="Itemized total — click to edit costs in the project's Commission tab"
+                          aria-label="Edit itemized Other costs"
+                          onClick={() => {
+                            setProjectInitialTab("commission");
+                            setSelectedProjectId(r.projectId);
+                            setIsProjectSheetOpen(true);
+                          }}
                           className="text-muted-foreground cursor-help border-b border-dashed border-muted-foreground"
                         >
                           {fmtCurrency(r.otherCosts)}
-                        </span>
+                        </button>
                       ) : (
-                        <EditableCell
+                        <CommissionOtherCostCell
+                          organizationId={organizationId}
+                          projectId={r.projectId}
                           value={r.otherCosts}
-                          onSave={(v) => handleSave(r.projectId, "other_costs", v, r.crewId)}
                         />
                       )}
                     </td>
@@ -1251,6 +1238,7 @@ export function CommissionReport({ month, year, organizationId }: CommissionRepo
       )}
 
       <ProjectDetailsSheet
+        initialTab={projectInitialTab}
         projectId={selectedProjectId}
         isOpen={isProjectSheetOpen}
         onClose={() => {

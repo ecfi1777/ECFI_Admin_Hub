@@ -13,6 +13,7 @@ import { invalidateProjectQueries } from "@/lib/queryHelpers";
 import { Plus, Trash2, Check, DollarSign } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { invalidateOtherCostQueries, otherCostErrorMessage } from "@/lib/commissionOtherCosts";
 
 interface ProjectCommissionTabProps {
   projectId: string | null;
@@ -120,19 +121,20 @@ export function ProjectCommissionTab({ projectId, readOnly = false }: ProjectCom
 
   // ── Query 3: Other costs for F&W ──
   const { data: otherCosts = [] } = useQuery({
-    queryKey: ["commission-other-costs", projectId],
+    queryKey: ["commission-other-costs", projectId, organizationId],
     queryFn: async () => {
-      if (!projectId) return [];
+      if (!projectId || !organizationId) return [];
       const { data, error } = await supabase
         .from("project_other_costs")
         .select("*")
+        .eq("organization_id", organizationId)
         .eq("project_id", projectId)
         .eq("pl_section", "footings_walls")
         .order("display_order");
       if (error) throw error;
       return data || [];
     },
-    enabled: !!projectId,
+    enabled: !!projectId && !!organizationId,
   });
 
   // ── Query 4: F&W revenue ──
@@ -298,8 +300,7 @@ export function ProjectCommissionTab({ projectId, readOnly = false }: ProjectCom
 
   // ── Other costs mutations ──
   const invalidateOtherCosts = () => {
-    queryClient.invalidateQueries({ queryKey: ["commission-other-costs", projectId] });
-    queryClient.invalidateQueries({ queryKey: ["pl-other-costs", projectId] });
+    return invalidateOtherCostQueries(queryClient, projectId);
   };
 
   const addCostMutation = useMutation({
@@ -316,7 +317,7 @@ export function ProjectCommissionTab({ projectId, readOnly = false }: ProjectCom
       if (error) throw error;
     },
     onSuccess: invalidateOtherCosts,
-    onError: (e: Error) => toast.error(getUserFriendlyError(e)),
+    onError: (e: Error) => toast.error(otherCostErrorMessage(e)),
   });
 
   const [deleteId, setDeleteId] = useState<string | null>(null);
@@ -335,7 +336,7 @@ export function ProjectCommissionTab({ projectId, readOnly = false }: ProjectCom
 
   const updateCost = async (id: string, updates: Record<string, any>) => {
     const { error } = await supabase.from("project_other_costs").update(updates as never).eq("id", id);
-    if (error) toast.error(getUserFriendlyError(error));
+    if (error) toast.error(otherCostErrorMessage(error));
     else invalidateOtherCosts();
   };
 

@@ -15,6 +15,13 @@
       "when": 1793397859608,
       "tag": "0001_add_payment_notes",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798752872035,
+      "tag": "0002_prevent_duplicate_commission_other_costs",
+      "breakpoints": true
     }
   ]
 }

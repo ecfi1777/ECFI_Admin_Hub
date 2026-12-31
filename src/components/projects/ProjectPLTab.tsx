@@ -14,6 +14,7 @@ import { Plus, Trash2, ChevronDown, ChevronRight, AlertTriangle, DollarSign, Che
 import { useOrganization } from "@/hooks/useOrganization";
 import { useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
+import { invalidateOtherCostQueries, otherCostErrorMessage } from "@/lib/commissionOtherCosts";
 
 // ────────────────────────────────────────────────────────────────
 // Types
@@ -257,19 +258,20 @@ export function ProjectPLTab({ projectId, readOnly = false }: ProjectPLTabProps)
 
   // ── Other costs ──
   const { data: otherCosts = [] } = useQuery({
-    queryKey: ["pl-other-costs", projectId],
+    queryKey: ["pl-other-costs", projectId, organizationId],
     queryFn: async () => {
-      if (!projectId) return [];
+      if (!projectId || !organizationId) return [];
       const { data, error } = await supabase
         .from("project_other_costs")
         .select("*")
+        .eq("organization_id", organizationId)
         .eq("project_id", projectId)
         .order("display_order")
         .order("created_at");
       if (error) throw error;
       return data as OtherCost[];
     },
-    enabled: !!projectId,
+    enabled: !!projectId && !!organizationId,
   });
 
   // ── Materials costs ──
@@ -1030,7 +1032,7 @@ function OtherCostsSection({
   readOnly: boolean;
   queryClient: ReturnType<typeof useQueryClient>;
 }) {
-  const invalidate = () => queryClient.invalidateQueries({ queryKey: ["pl-other-costs", projectId] });
+  const invalidate = () => invalidateOtherCostQueries(queryClient, projectId);
 
   const addMutation = useMutation({
     mutationFn: async () => {
@@ -1046,7 +1048,7 @@ function OtherCostsSection({
       if (error) throw error;
     },
     onSuccess: invalidate,
-    onError: (e: Error) => toast.error(getUserFriendlyError(e)),
+    onError: (e: Error) => toast.error(otherCostErrorMessage(e)),
   });
 
   const deleteMutation = useMutation({
@@ -1067,7 +1069,7 @@ function OtherCostsSection({
       .update(updates as any)
       .eq("id", id);
     if (error) {
-      toast.error(getUserFriendlyError(error));
+      toast.error(otherCostErrorMessage(error));
     } else {
       invalidate();
     }

@@ -2049,6 +2049,14 @@ export type Database = {
         Args: { p_invite_code: string }
         Returns: string
       }
+      save_commission_other_cost: {
+        Args: {
+          p_amount: number
+          p_organization_id: string
+          p_project_id: string
+        }
+        Returns: string
+      }
       seed_organization_defaults: {
         Args: { p_organization_id: string }
         Returns: undefined
